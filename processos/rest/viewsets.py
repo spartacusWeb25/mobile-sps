@@ -75,12 +75,18 @@ class ChecklistModeloViewSet(BaseMultiDBViewSet):
 
     def get_queryset(self):
         cfg = self._ctx()
-        return (
+        qs = (
             ChecklistModelo.objects.using(cfg["db_alias"])
             .filter(chmo_empr=cfg["empresa"], chmo_fili=cfg["filial"])
             .order_by("chmo_nome")
             .prefetch_related("itens")
         )
+        ativo_param = self.request.GET.get("ativo", "false".lower()) == "true"
+
+        if ativo_param:
+            qs = qs.filter(chmo_ativ=True)
+
+        return qs
 
     def create(self, request, *args, **kwargs):
         cfg = self._ctx()
