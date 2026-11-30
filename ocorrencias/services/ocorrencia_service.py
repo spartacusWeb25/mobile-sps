@@ -77,4 +77,14 @@ class OcorrenciaService:
                 ).distinct()
             logger.info(qs)
         return qs
-        
+
+    def deletar_ocorrencia(*, banco, empresa, filial, id):
+        ocorrencia = OcorrenciaTransp.objects.using(banco).get(
+            ocor_empr = empresa,
+            ocor_fili = filial,
+            id = id
+        )
+        if ocorrencia:
+            ocorrencia.ocor_ativ = False
+            ocorrencia.save(using=banco)
+        return ocorrencia

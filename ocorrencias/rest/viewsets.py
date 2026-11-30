@@ -93,6 +93,18 @@ class OcorrenciaTranspViewSet(BaseMultiDBViewSet):
         )
         return Response(self.get_serializer(ocorrencia).data, status=status.HTTP_201_CREATED)
 
+    def delete(self, request, *args, **kwargs):
+        cfg = self._ctx()
+        ocorrencia_id = kwargs.get("pk")
+        ocorrencia = OcorrenciaService.deletar_ocorrencia(
+            banco=cfg["db_alias"],
+            empresa=cfg["empresa"],
+            filial=cfg["filial"],
+            id=ocorrencia_id
+        )
+
+        return Response(self.get_serializer(ocorrencia).data, status=status.HTTP_200_OK)
+
 class PerfilOcorrenciaViewSet(BaseMultiDBViewSet):
     serializer_class = PerfilSerializer
 
