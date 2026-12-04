@@ -41,6 +41,7 @@ class PedidoCreateView(CreateView):
                 banco=banco,
                 empresa=self.request.session.get('empresa_id', 1),
                 filial=self.request.session.get('filial_id', 1),
+                perfil_ativo=True
             )
             logger.info(ocorrencias)
             context['ocorrencias'] = ocorrencias

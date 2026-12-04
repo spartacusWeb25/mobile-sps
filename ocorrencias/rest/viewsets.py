@@ -1,3 +1,4 @@
+from django.db.models import Prefetch
 from sympy import false
 
 from ..models import OcorrenciaTransp, PerfilOcorrencia
@@ -60,12 +61,14 @@ class OcorrenciaTranspViewSet(BaseMultiDBViewSet):
 
     def get_queryset(self):
         cfg = self._ctx()
-        ativo_param = self.request.GET.get('ativo') or false
+        perfil_ativo_param = self.request.GET.get('perfil_ativo',False) == "true"
+        extra_ocor_id = self.request.GET.get('extra_ocor_id',None)
         qs = OcorrenciaService.listar_ocorrencias(
             banco=cfg["db_alias"],
             empresa=cfg["empresa"],
             filial=cfg["filial"],
-            ativo=ativo_param
+            perfil_ativo=perfil_ativo_param,
+            extra_ocorrencia_id=extra_ocor_id
         )
         codigo_param = (self.request.GET.get('codigo') or '').strip()
         descricao_param = (self.request.GET.get('descricao') or '').strip()
@@ -83,24 +86,48 @@ class OcorrenciaTranspViewSet(BaseMultiDBViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        ocorrencia = OcorrenciaService.criar_ocorrencia(
+        try:
+            ocorrencia = OcorrenciaService.criar_ocorrencia(
+                banco=cfg["db_alias"],
+                empresa=cfg["empresa"],
+                filial=cfg["filial"],
+                codigo=data.get("ocor_codi", ""),
+                descricao=data.get("ocor_desc", ""),
+                finalizadora=data.get("ocor_fina", False),
+            )
+            return Response(self.get_serializer(ocorrencia).data, status=status.HTTP_201_CREATED)
+        except:
+            return Response(status=status.HTTP_400_BAD_REQUEST)
+
+    def delete(self, request, *args, **kwargs):
+        cfg = self._ctx()
+        ocorrencia_id = kwargs.get("pk")
+        ocorrencia = OcorrenciaService.deletar_ocorrencia(
             banco=cfg["db_alias"],
             empresa=cfg["empresa"],
             filial=cfg["filial"],
-            codigo=data.get("ocor_codi", ""),
-            descricao=data.get("ocor_desc", ""),
-            finalizadora=data.get("ocor_fina", False),
+            id=ocorrencia_id
         )
-        return Response(self.get_serializer(ocorrencia).data, status=status.HTTP_201_CREATED)
+
+        return Response(self.get_serializer(ocorrencia).data, status=status.HTTP_200_OK)
 
 class PerfilOcorrenciaViewSet(BaseMultiDBViewSet):
     serializer_class = PerfilSerializer
 
     def get_queryset(self):
         cfg = self._ctx()
+        ocorrencias_ativas = OcorrenciaTransp.objects.using(cfg["db_alias"]).filter(
+            ocor_ativ=True
+        )
+        
         qs = PerfilOcorrencia.objects.using(cfg["db_alias"]).filter(
             pfoc_empr=cfg["empresa"], pfoc_fili=cfg["filial"]
-        ).prefetch_related("ocorrencias")
+        ).prefetch_related(
+            Prefetch(
+                "ocorrencias",
+                queryset=ocorrencias_ativas
+            )
+        )
 
         descricao_param = (self.request.GET.get('descricao') or '').strip()
         inativo_param = self.request.GET.get("inativo", "false").lower() == "true"

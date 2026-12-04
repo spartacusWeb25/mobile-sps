@@ -104,8 +104,6 @@
               <option value="">Nenhuma</option>
               {% for o in ocorrencias %}
               <option {% if o.id == object.pedi_ocor_id %}selected{% endif %} value={{o.id}}>{{o.ocor_codi}} - {{o.ocor_desc}}{% if o.ocor_fina %} [F]{% endif %}</option>
-              {% empty %}
-              <option value="">Nenhuma ocorrência disponível</option>
               {% endfor %}
             </select>
           </div>

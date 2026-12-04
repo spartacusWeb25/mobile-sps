@@ -68,12 +68,15 @@ class PedidoUpdateView(UpdateView):
                 from Produtos.models import Produtos
                 pedido = self.object
                 try:
-                    ocorrencias = OcorrenciaService.listar_ocorrencias(
+                    ocorrencias = list(OcorrenciaService.listar_ocorrencias(
                         banco=banco,
                         empresa=self.request.session.get('empresa_id', 1),
                         filial=self.request.session.get('filial_id', 1),
-                    )
+                        perfil_ativo=True
+                    ))
                     logger.info(ocorrencias)
+                    if pedido.pedi_ocor not in ocorrencias:
+                        ocorrencias += [pedido.pedi_ocor]
                     context['ocorrencias'] = ocorrencias
                 except Exception:
                     pass

@@ -1,4 +1,7 @@
+from django.db.models import Prefetch
 from django.views.generic import ListView
+
+from ocorrencias.services.ocorrencia_service import OcorrenciaService
 from ...models import OcorrenciaTransp, PerfilOcorrencia
 from core.utils import get_licenca_db_config
 from ..forms import OcorrenciaForm, PerfilOcorrenciaForm
@@ -15,9 +18,10 @@ class OcorrenciaListView(ListView):
     def get_queryset(self):
         banco = get_licenca_db_config(self.request) or 'default'
 
-        qs = OcorrenciaTransp.objects.using(banco).filter(
-            ocor_empr=self.request.session.get('empresa_id', 1),
-            ocor_fili=self.request.session.get('filial_id', 1),
+        qs = OcorrenciaService.listar_ocorrencias(
+            banco=banco,
+            empresa=self.request.session.get('empresa_id', 1),
+            filial=self.request.session.get('filial_id', 1)
         )
 
         codigo_param = (self.request.GET.get('codigo') or '').strip()
@@ -40,18 +44,32 @@ class PerfilOcorrenciaListView(ListView):
         context['form'] = PerfilOcorrenciaForm
         context['slug'] = self.kwargs.get('slug')
         banco = get_licenca_db_config(self.request) or 'default'
-        context['todas_ocorrencias'] = OcorrenciaTransp.objects.using(banco).filter(
-            ocor_empr = self.request.session.get('empresa_id', 1),
-            ocor_fili = self.request.session.get('filial_id', 1),
+        context['todas_ocorrencias'] = OcorrenciaService.listar_ocorrencias(
+            banco=banco,
+            empresa=self.request.session.get('empresa_id', 1),
+            filial=self.request.session.get('filial_id', 1)
         )
+        
         return context
     def get_queryset(self):
         banco = get_licenca_db_config(self.request) or 'default'
 
+        empresa=self.request.session.get('empresa_id', 1)
+        filial=self.request.session.get('filial_id', 1)
+
+        ocorrencias_ativas = OcorrenciaTransp.objects.using(banco).filter(
+            ocor_ativ=True
+        )
+
         qs = PerfilOcorrencia.objects.using(banco).filter(
-            pfoc_empr=self.request.session.get('empresa_id', 1),
-            pfoc_fili=self.request.session.get('filial_id', 1),
-        ).prefetch_related("ocorrencias")
+            pfoc_empr=empresa,
+            pfoc_fili=filial,
+        ).prefetch_related(
+            Prefetch(
+                "ocorrencias",
+                queryset=ocorrencias_ativas
+            )
+        )
 
         descricao_param = (self.request.GET.get('descricao') or '').strip()
         inativo_param = 'inativo' in self.request.GET

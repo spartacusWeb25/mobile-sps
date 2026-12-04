@@ -27,22 +27,24 @@ class OcorrenciaCreateView(CreateView):
         empresa_id = self.request.session.get('empresa_id', 1)
         filial_id = self.request.session.get('filial_id', 1)
         banco = get_licenca_db_config(self.request) or 'default'
-
-        logger.debug("[OcorrenciaCreateView] Form valid=%s", form.is_valid())
-        ocorrencia = OcorrenciaService.criar_ocorrencia(
-            banco = banco,
-            empresa = empresa_id,
-            filial = filial_id,
-            codigo = ocor_codi,
-            descricao = ocor_desc,
-            finalizadora = ocor_fina
-        )
-        logger.debug(
-            "[OcorrenciaCreateView] Ocorrência criada ocor_codi=%s ocor_desc=%s ocor_fina=%s",
-            getattr(ocorrencia, 'ocor_codi', None), getattr(ocorrencia, 'ocor_desc', None), getattr(ocorrencia, 'ocor_fina', None)
-        )
-        messages.success(self.request, f"Ocorrência {ocorrencia.ocor_codi} criada com sucesso.")
-        return redirect("ocorrencias:ocorrencias", slug=context["slug"])
+        try:
+            ocorrencia = OcorrenciaService.criar_ocorrencia(
+                banco = banco,
+                empresa = empresa_id,
+                filial = filial_id,
+                codigo = ocor_codi,
+                descricao = ocor_desc,
+                finalizadora = ocor_fina
+            )
+            logger.debug(
+                "[OcorrenciaCreateView] Ocorrência criada ocor_codi=%s ocor_desc=%s ocor_fina=%s",
+                getattr(ocorrencia, 'ocor_codi', None), getattr(ocorrencia, 'ocor_desc', None), getattr(ocorrencia, 'ocor_fina', None)
+            )
+            messages.success(self.request, f"Ocorrência {ocorrencia.ocor_codi} criada com sucesso.")
+            return redirect("ocorrencias:ocorrencias", slug=context["slug"])
+        except Exception as e:
+            messages.success(self.request, f"Erro ao criar ocorrência: {str(e)}")
+            return redirect("ocorrencias:ocorrencias", slug=context["slug"])
 
 class PerfilOcorrenciaCreateView(CreateView):
     model = PerfilOcorrencia
@@ -106,33 +108,3 @@ class PerfilOcorrenciaUpdateView(UpdateView):
         )
         messages.success(self.request, f"Perfil {perfil.pfoc_desc} atualizado com sucesso.")
         return redirect("ocorrencias:perfis", slug=context["slug"])
-
-class PerfilOcorrenciaToggleView(View):
-    def post(self, request, *args, **kwargs):
-        perfil_id = self.kwargs.get('pk')
-        slug = self.kwargs.get('slug')
-        empresa_id = request.session.get('empresa_id', 1)
-        filial_id = request.session.get('filial_id', 1)
-        banco = get_licenca_db_config(self.request) or 'default'
-        perfil = OcorrenciaService.perfil_toggle_ativar(
-            banco = banco,
-            empresa = empresa_id,
-            filial = filial_id,
-            id = perfil_id
-        )
-        if not perfil:
-            return JsonResponse({'success': False, 'error': 'Perfil não encontrado.'}, status=404)
-
-       
-        logger.debug(
-            "[PerfilOcorrenciaToggleView] Status do perfil atualizado pfoc_ativ=%s",
-            getattr(perfil, 'pfoc_ativ', None)
-        )
-        messages.success(self.request, f"Status do perfil {perfil.pfoc_desc} atualizado com sucesso.")
-
-        return JsonResponse({
-                'status': "success",
-                'perfil_id': perfil.id,
-                'pfoc_ativ': perfil.pfoc_ativ,
-                'message': f"Status do perfil '{perfil.pfoc_desc}' atualizado com sucesso."
-            })

@@ -46,12 +46,15 @@ class PedidoDetailView(DetailView):
             pedido = context.get('object')
             if pedido:
                 try:
-                    ocorrencias = OcorrenciaService.listar_ocorrencias(
+                    ocorrencias = list(OcorrenciaService.listar_ocorrencias(
                         banco=banco,
                         empresa=int(pedido.pedi_empr),
                         filial=int(pedido.pedi_fili),
-                    )
+                        perfil_ativo=True
+                    ))
                     logger.info(ocorrencias)
+                    if pedido.pedi_ocor not in ocorrencias:
+                        ocorrencias += [pedido.pedi_ocor]
                     context['ocorrencias'] = ocorrencias
                 except Exception:
                     pass
