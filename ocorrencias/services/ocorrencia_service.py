@@ -1,16 +1,28 @@
 from ..models import OcorrenciaTransp, PerfilOcorrencia
 import logging
+from django.db.models import Q
+
 
 logger = logging.getLogger(__name__)
 class OcorrenciaService:
     @staticmethod
     def criar_ocorrencia(*, banco, empresa, filial, codigo, descricao, finalizadora=False):
+        ocorrencia_ja_existente = OcorrenciaTransp.objects.using(banco).filter(
+            ocor_empr = empresa,
+            ocor_fili = filial,
+            ocor_codi = codigo,
+            ocor_ativ = True
+        ).exists()
+        if ocorrencia_ja_existente:
+            raise Exception("Ocorrencia com mesmo código já existe")
+
         return OcorrenciaTransp.objects.using(banco).create(
             ocor_empr = empresa,
             ocor_fili = filial,
             ocor_codi = codigo,
             ocor_desc = descricao,
             ocor_fina = finalizadora,
+            ocor_ativ = True
         )
 
     @staticmethod
@@ -65,15 +77,15 @@ class OcorrenciaService:
         return perfil
 
     @staticmethod
-    def listar_ocorrencias(*, banco, empresa, filial, ativo=False):
+    def listar_ocorrencias(*, banco, empresa, filial, perfil_ativo=False, extra_ocorrencia_id=None):
         qs = OcorrenciaTransp.objects.using(banco).filter(
-            ocor_empr = empresa,
-            ocor_fili = filial
+            Q(ocor_empr=empresa, ocor_fili=filial)
+            & (Q(ocor_ativ=True) | Q(id=extra_ocorrencia_id))
         )
         logger.info(qs)
-        if not ativo:
+        if perfil_ativo:
             qs = qs.filter(
-                    perfil__pfoc_ativ = ativo
+                    perfil__pfoc_ativ = perfil_ativo
                 ).distinct()
             logger.info(qs)
         return qs

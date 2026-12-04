@@ -42,15 +42,17 @@
             <tr>
                 <th>Código</th>
                 <th>Descrição</th>
-                <th class="text-end">Finalizadora</th>
+                <th>Finalizadora</th>
+                <th class="text-end"></th>
             </tr>
         </thead>
         <tbody>
           {% for o in ocorrencias %}
           <tr>
-            <td>{{o.ocor_codi}}</td>
-            <td>{{o.ocor_desc}}</td>
-            <td class="text-end">{% if o.ocor_fina %}SIM{% else %}NÃO{% endif %}</td>
+            <td class="align-middle">{{o.ocor_codi}}</td>
+            <td class="align-middle">{{o.ocor_desc}}</td>
+            <td class="align-middle">{% if o.ocor_fina %}SIM{% else %}NÃO{% endif %}</td>
+            <td class="text-end"><button class="btn btn-danger" data-url="{% url 'ocorrencias:ocorrencia_deletar' slug=slug pk=o.id %}" onclick="deletarOcorrencia(this)"><i class="bi bi-trash"></i></button></td>
           </tr>
           {% empty %}
           <tr>
@@ -96,4 +98,34 @@
     </div>
   </div>  
 </div>
+
+<script>
+  async function deletarOcorrencia(btn){
+    const ok = confirm(`Deseja deletar esta ocorrência?`);
+    if(!ok){
+      return
+    }
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+    const url = btn.dataset.url;
+    try {
+      const response = await fetch(url, {
+          method: 'DELETE',
+          headers: {
+              'X-CSRFToken': csrfToken,
+              'Content-Type': 'application/json'
+          }
+      });
+      if (!response.ok) {
+          throw new Error(`Requisição falhou com status ${response.status}`);
+      }
+      const data = await response.json();
+      if (response.ok && data.status === 'success') {
+        window.location.reload();
+        console.log('Ocorrência deletada:', data);
+      }
+    } catch (error) {
+      console.error('Erro ao deletar ocorrência:', error);
+    }
+  }
+</script>
 {% endblock %}

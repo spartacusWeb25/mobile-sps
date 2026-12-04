@@ -50,7 +50,7 @@
           {% for p in perfis %}
           <tr>
             <td class="align-middle">{{p.pfoc_desc}}</td>
-            <td class="align-middle">{% if p.pfoc_ativ %}ATIVO{% else %}INATIVO{% endif %}</td>
+            <td class="align-middle">{% if p.pfoc_ativ %}ATIVO{% else %}INATIVO{% endif %}{% if not p.ocorrencias.all %} VAZIO{% endif %}</td>
             <td class="text-end">
                 <button class="btn btn-info" data-bs-toggle="modal" data-bs-target="#perfilModal{{p.id}}">Detalhes</button>
             </td>

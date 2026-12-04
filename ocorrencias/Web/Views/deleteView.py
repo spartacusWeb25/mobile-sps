@@ -9,7 +9,7 @@ from django.contrib import messages
 logger = logging.getLogger(__name__)
 
 class OcorrenciaDeleteView(DeleteView):
-    def post(self, request, *args, **kwargs):
+    def delete(self, request, *args, **kwargs):
             ocorrencia_id = self.kwargs.get('pk')
             slug = self.kwargs.get('slug')
             empresa_id = request.session.get('empresa_id', 1)
