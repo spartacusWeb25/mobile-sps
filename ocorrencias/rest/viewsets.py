@@ -60,10 +60,10 @@ class OcorrenciaTranspViewSet(BaseMultiDBViewSet):
     serializer_class = OcorrenciaSerializer
 
     def get_queryset(self):
-        cfg = self._ctx()
-        perfil_ativo_param = self.request.GET.get('perfil_ativo',False) == "true"
-        extra_ocor_id = self.request.GET.get('extra_ocor_id',None)
         try:
+            cfg = self._ctx()
+            perfil_ativo_param = self.request.GET.get('perfil_ativo',False) == "true"
+            extra_ocor_id = self.request.GET.get('extra_ocor_id',None)
             qs = OcorrenciaService.listar_ocorrencias(
                 banco=cfg["db_alias"],
                 empresa=cfg["empresa"],
