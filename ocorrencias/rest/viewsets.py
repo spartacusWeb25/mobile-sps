@@ -63,23 +63,26 @@ class OcorrenciaTranspViewSet(BaseMultiDBViewSet):
         cfg = self._ctx()
         perfil_ativo_param = self.request.GET.get('perfil_ativo',False) == "true"
         extra_ocor_id = self.request.GET.get('extra_ocor_id',None)
-        qs = OcorrenciaService.listar_ocorrencias(
-            banco=cfg["db_alias"],
-            empresa=cfg["empresa"],
-            filial=cfg["filial"],
-            perfil_ativo=perfil_ativo_param,
-            extra_ocorrencia_id=extra_ocor_id
-        )
-        codigo_param = (self.request.GET.get('codigo') or '').strip()
-        descricao_param = (self.request.GET.get('descricao') or '').strip()
+        try:
+            qs = OcorrenciaService.listar_ocorrencias(
+                banco=cfg["db_alias"],
+                empresa=cfg["empresa"],
+                filial=cfg["filial"],
+                perfil_ativo=perfil_ativo_param,
+                extra_ocorrencia_id=extra_ocor_id
+            )
+            codigo_param = (self.request.GET.get('codigo') or '').strip()
+            descricao_param = (self.request.GET.get('descricao') or '').strip()
 
-        if codigo_param:
-            qs = qs.filter(ocor_codi__icontains=codigo_param)
+            if codigo_param:
+                qs = qs.filter(ocor_codi__icontains=codigo_param)
 
-        if descricao_param:
-            qs = qs.filter(ocor_desc__icontains=descricao_param)
+            if descricao_param:
+                qs = qs.filter(ocor_desc__icontains=descricao_param)
 
-        return qs
+            return qs
+        except Exception as e:
+            return Response(str(e), status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     def create(self, request, *args, **kwargs):
         cfg = self._ctx()
