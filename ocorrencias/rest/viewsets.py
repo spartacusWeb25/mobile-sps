@@ -5,7 +5,7 @@ from ..models import OcorrenciaTransp, PerfilOcorrencia
 from ..services.ocorrencia_service import OcorrenciaService
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import NotFound, ValidationError, APIException
 from rest_framework.response import Response
 from .serializers import OcorrenciaSerializer, PerfilSerializer
 
@@ -81,8 +81,10 @@ class OcorrenciaTranspViewSet(BaseMultiDBViewSet):
                 qs = qs.filter(ocor_desc__icontains=descricao_param)
 
             return qs
-        except Exception as e:
-            return Response(str(e), status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception as exc:
+            err = APIException(detail=str(exc), code="ocorrencia_service_error")
+            err.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+            raise err from exc
 
     def create(self, request, *args, **kwargs):
         cfg = self._ctx()
