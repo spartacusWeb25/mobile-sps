@@ -4,7 +4,7 @@ from ...models import OcorrenciaTransp, PerfilOcorrencia
 from ..forms import OcorrenciaForm, PerfilOcorrenciaForm
 from django.views.generic import CreateView, UpdateView, View
 from core.utils import get_licenca_db_config
-from ...services.ocorrencia_service import OcorrenciaService
+from ...services.ocorrencia_service import CodigoOcorrenciaDuplicadoError, OcorrenciaService
 import logging
 from django.shortcuts import redirect
 from django.contrib import messages
@@ -42,8 +42,11 @@ class OcorrenciaCreateView(CreateView):
             )
             messages.success(self.request, f"Ocorrência {ocorrencia.ocor_codi} criada com sucesso.")
             return redirect("ocorrencias:ocorrencias", slug=context["slug"])
+        except CodigoOcorrenciaDuplicadoError as e:
+            messages.error(self.request, f"Ocorrência com o mesmo código já existe")
+            return redirect("ocorrencias:ocorrencias", slug=context["slug"])
         except Exception as e:
-            messages.success(self.request, f"Erro ao criar ocorrência: {str(e)}")
+            messages.error(self.request, f"Erro ao criar ocorrência: {str(e)}")
             return redirect("ocorrencias:ocorrencias", slug=context["slug"])
 
 class PerfilOcorrenciaCreateView(CreateView):
