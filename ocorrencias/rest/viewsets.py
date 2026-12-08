@@ -1,8 +1,7 @@
 from django.db.models import Prefetch
-from sympy import false
 
 from ..models import OcorrenciaTransp, PerfilOcorrencia
-from ..services.ocorrencia_service import OcorrenciaService
+from ..services.ocorrencia_service import CodigoOcorrenciaDuplicadoError, OcorrenciaService
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
@@ -96,8 +95,10 @@ class OcorrenciaTranspViewSet(BaseMultiDBViewSet):
                 finalizadora=data.get("ocor_fina", False),
             )
             return Response(self.get_serializer(ocorrencia).data, status=status.HTTP_201_CREATED)
-        except:
-            return Response(status=status.HTTP_400_BAD_REQUEST)
+        except CodigoOcorrenciaDuplicadoError as exc:
+            return Response(exc.message_dict, status=status.HTTP_400_BAD_REQUEST)
+        except DRFValidationError as exc:
+            return Response(exc.detail, status=status.HTTP_400_BAD_REQUEST)
 
     def delete(self, request, *args, **kwargs):
         cfg = self._ctx()

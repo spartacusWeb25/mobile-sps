@@ -1,9 +1,14 @@
 from ..models import OcorrenciaTransp, PerfilOcorrencia
 import logging
 from django.db.models import Q
-
+from django.core.exceptions import ValidationError
 
 logger = logging.getLogger(__name__)
+
+class CodigoOcorrenciaDuplicadoError(ValidationError):
+    pass
+
+
 class OcorrenciaService:
     @staticmethod
     def criar_ocorrencia(*, banco, empresa, filial, codigo, descricao, finalizadora=False):
@@ -14,7 +19,9 @@ class OcorrenciaService:
             ocor_ativ = True
         ).exists()
         if ocorrencia_ja_existente:
-            raise Exception("Ocorrencia com mesmo código já existe")
+            raise CodigoOcorrenciaDuplicadoError(
+                {"ocor_codi": ["Já existe uma ocorrência com este código."]}
+            )
 
         return OcorrenciaTransp.objects.using(banco).create(
             ocor_empr = empresa,
