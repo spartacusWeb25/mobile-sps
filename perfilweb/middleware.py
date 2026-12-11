@@ -34,7 +34,8 @@ from Licencas.permissions import (
 from core.licenca_context import get_licencas_map
 
 import jwt
-
+import logging
+logger = logging.getLogger(__name__)
 
 class PerfilPermissionMiddleware:
 
@@ -336,6 +337,11 @@ class PerfilPermissionMiddleware:
 
                 except Exception:
                     pass
+
+        normalized_path = (request.path or '').rstrip('/') + '/'
+        logger.info(normalized_path)
+        if usuario and normalized_path.endswith("/get-permissoes/"):
+            return self.get_response(request)
 
         try:
             perfil_snap = get_perfil_ativo(usuario)

@@ -60,6 +60,12 @@ class UsuariosPermission(BasePermission):
         if not request.user or not request.user.is_authenticated:
             return False
 
+        if getattr(view, "action", None) == "get_permissoes":
+            target_pk = str(view.kwargs.get("pk", ""))
+            current_user_id = str(getattr(request.user, "pk", "") or getattr(request.user, "usua_codi", ""))
+            if target_pk and current_user_id and target_pk == current_user_id:
+                return True
+
         model_cls = None
         if getattr(view, 'queryset', None) is not None:
             model_cls = view.queryset.model
