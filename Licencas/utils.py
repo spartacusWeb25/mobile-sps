@@ -13,7 +13,7 @@ def proximo_usuario(request: HttpRequest):
     return get_proximo_usuario(banco)
 
 def atualizar_senha(username, nova_senha, request=None):
-
+    senha_hashed = make_password(password=nova_senha, hasher="argon2")
     try:
         if request:
             banco = get_licenca_db_config(request) or 'default'
@@ -24,7 +24,7 @@ def atualizar_senha(username, nova_senha, request=None):
                 with db_connection.cursor() as cursor:
                     cursor.execute(
                         "UPDATE usuarios SET usua_senh_mobi = %s WHERE usua_nome = %s",
-                        [nova_senha, username]
+                        [senha_hashed, username]
                     )
                     if cursor.rowcount == 0:
                         raise Exception(f"Usuário {username} não encontrado no banco {banco}.")
@@ -35,7 +35,7 @@ def atualizar_senha(username, nova_senha, request=None):
         with connection.cursor() as cursor:
             cursor.execute(
                 "UPDATE usuarios SET usua_senh_mobi = %s WHERE usua_nome = %s",
-                [nova_senha, username]
+                [senha_hashed, username]
             )
             if cursor.rowcount == 0:
                 raise Exception(f"Usuário {username} não encontrado.")

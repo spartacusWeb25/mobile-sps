@@ -1,3 +1,4 @@
+import argon2
 from django.db import models
 import json
 from django.db import connection
@@ -61,12 +62,16 @@ class Usuarios(AbstractBaseUser, PermissionsMixin):
             except:
                 return False
         else:
-            return password_stripped == raw_password
+            if password_stripped == raw_password:
+                self.atualizar_senha(raw_password)
+                return True
+            else:
+                return False
 
     def set_password(self, raw_password):
-       
-        self.password = raw_password
-        self._password = raw_password
+        hashed_password = make_password(password=raw_password, hasher="argon2")
+        self.password = hashed_password
+        self._password = hashed_password
 
 
     def atualizar_senha(self, nova_senha):
