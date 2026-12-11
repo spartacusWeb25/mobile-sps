@@ -28,14 +28,14 @@ from core.utils import get_db_from_slug
 
 from Licencas.models import Usuarios
 from Licencas.permissions import (
-    usuario_privilegiado,
     get_nome_usuario,
 )
 
 from core.licenca_context import get_licencas_map
 
 import jwt
-
+import logging
+logger = logging.getLogger(__name__)
 
 class PerfilPermissionMiddleware:
 
@@ -338,6 +338,11 @@ class PerfilPermissionMiddleware:
                 except Exception:
                     pass
 
+        normalized_path = (request.path or '').rstrip('/') + '/'
+        logger.info(normalized_path)
+        if usuario and normalized_path.endswith("/get-permissoes/"):
+            return self.get_response(request)
+
         try:
             perfil_snap = get_perfil_ativo(usuario)
         except Exception:
@@ -352,7 +357,8 @@ class PerfilPermissionMiddleware:
                 if (
                     banco
                     and banco not in EXCLUDED_DBS
-                    and usuario_privilegiado(request)
+                    and False
+                    # and usuario_privilegiado(request)
                 ):
 
                     from django.core.cache import cache
